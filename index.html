@@ -397,7 +397,7 @@ a{color:var(--sapphire)}
 
 /* rarity ladder: each mark is its own click target */
 .mark.lbar{stroke-width:1;animation-name:growx;transform-origin:left center} @keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.lm .lhit{fill:transparent;cursor:pointer} .lm:hover .mark{stroke:var(--text-primary);stroke-width:1.5}
+.lm .lhit{fill:transparent;cursor:pointer} .lbrk{stroke:var(--text-secondary);stroke-width:1.3} .lm:hover .mark{stroke:var(--text-primary);stroke-width:1.5}
 .lrow.on .lm .mark{opacity:.3} .lrow.on .lm.sel .mark{opacity:1;stroke:#f7910c;stroke-width:2.4}
 
 /* sales list opened under the clicked chart */
@@ -578,7 +578,7 @@ a{color:var(--sapphire)}
    <div class="legend" id="lg-box"></div><svg class="plot" id="c-box"></svg></div>
   <div class="card"><h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><circle cx="8" cy="15" r="1.6"/><circle cx="12" cy="10" r="1.6"/><circle cx="16" cy="13" r="1.6"/><circle cx="19" cy="6" r="1.6"/></svg></span>Every box sale</h2><div class="ins" id="ins-dots"></div><p class="note">One dot per eBay listing, at its price per box. Hover a dot for the listing. Click it to see that month's sales.</p>
    <div class="legend" id="lg-dots"></div><svg class="plot" id="c-dots" role="img" aria-label="Every eBay sale of a Chrome or Sapphire hobby box: price per box by date"></svg></div>
-  <div class="card"><h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M10 3 8 9l4 12 4-12-2-6"/></svg></span>Price premium by rarity</h2><div class="ins" id="ins-ladder"></div><p class="note">Base cards only. ×1 = the same card with no parallel. ×6 = it sells for six times as much. The 1/1s are in the box above.</p>
+  <div class="card"><h2><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M10 3 8 9l4 12 4-12-2-6"/></svg></span>Price premium by rarity</h2><div class="ins" id="ins-ladder"></div><p class="note">Base cards only. ×1 = the same card with no parallel. ×6 = it sells for six times as much. The axis jumps after ×25 so the 1/1 bars fit.</p>
    <div class="legend"><span><svg viewBox="-7 -7 14 14" style="width:14px;height:14px"><rect x="-7" y="-4" width="14" height="8" rx="2" fill="var(--chrome)"/></svg> Chrome</span>
     <span><svg viewBox="-7 -7 14 14" style="width:14px;height:14px"><rect x="-7" y="-4" width="14" height="8" rx="2" fill="var(--sapphire)"/></svg> Sapphire</span></div>
    <svg class="plot" id="c-ladder"></svg>
@@ -909,12 +909,21 @@ const dotChart = (() => {
 
 // ---------- rarity ladder ----------
 // draw the ladder about 1:1 with its card (between 440 and 640 units wide) so its labels keep the size of the other charts
-// Wenxuan 2026-12-15: bars from 0, base cards only; the 1/1s sit in the box above so the other bars can spread out
-const LROWS = D.ladder.filter(r => r.run !== "1/1");
+// Wenxuan 2026-12-15: bars from 0, base cards only
+// Wenxuan 2026-12-16: the 1/1s are back on the chart. The axis is even up to the /5 bars, then jumps (a break on the
+// axis and on the bar) to a short even stretch that holds the 1/1s, so they fit without squashing the other bars.
+const LROWS = D.ladder;
 const ladSvg = $("c-ladder"), LW = Math.max(440, Math.min(640, Math.round(ladSvg.getBoundingClientRect().width) || 440)), RH = 28, LM = {l: 196, r: 34, t: 4, b: 20}, LH = LM.t + RH * LROWS.length + LM.b;
 ladSvg.setAttribute("viewBox", `0 0 ${LW} ${LH}`);
-const lmax = Math.ceil(Math.max(...LROWS.flatMap(r => r.pts.map(p => p.v))) / 5) * 5, LT = Array.from({length: lmax / 5 + 1}, (_, i) => i * 5), lo = 0;  // evenly spaced
-const LX = v => LM.l + (v - lo) / (lmax - lo) * (LW - LM.l - LM.r), RY = i => LM.t + RH * (i + .5);
+const lvals = LROWS.flatMap(r => r.pts.map(p => p.v)), lnorm = LROWS.filter(r => r.run !== "1/1").flatMap(r => r.pts.map(p => p.v));
+const lmax = Math.ceil(Math.max(...lnorm) / 5) * 5, LT = Array.from({length: lmax / 5 + 1}, (_, i) => i * 5), lo = 0;  // evenly spaced
+const ltop = Math.max(...lvals), LBRK = ltop > lmax * 1.5;  // jump only when a bar would not fit
+const bmin = LBRK ? Math.floor(Math.min(...lvals.filter(v => v > lmax)) / 20) * 20 : 0, bmax = LBRK ? Math.ceil(ltop / 20) * 20 : 0;
+const LPW = LW - LM.l - LM.r, LGAP = LBRK ? 40 : 0, LAW = LBRK ? Math.round((LPW - LGAP) * .76) : LPW, LBW = LPW - LGAP - LAW;
+const LXA = LM.l + LAW, LXB = LXA + LGAP;  // end of the first stretch, start of the second
+const LX = v => !LBRK || v <= lmax ? LM.l + (v - lo) / (lmax - lo) * LAW : LXB + (Math.max(v, bmin) - bmin) / (bmax - bmin) * LBW;
+const LBT = LBRK ? Array.from({length: (bmax - bmin) / 20 + 1}, (_, i) => bmin + i * 20) : [];
+const RY = i => LM.t + RH * (i + .5);
 const lax = el("g", {class: "axis"}, ladSvg);
 const rowEls = LROWS.map((r, i) => {
   const g = el("g", {class: "lrow"}, ladSvg);
@@ -923,7 +932,8 @@ const rowEls = LROWS.map((r, i) => {
   el("text", {class: "run", x: LM.l - 8, y: RY(i) + 4, "text-anchor": "end"}, g).textContent = r.run;
   return g;
 });
-for (const t of LT) { el("line", {class: "gridline", x1: LX(t), x2: LX(t), y1: LM.t, y2: LH - LM.b}, lax);
+if (LBRK) for (const dx of [-3, 3]) el("line", {class: "lbrk", x1: LXA + LGAP / 2 + dx - 3, x2: LXA + LGAP / 2 + dx + 3, y1: LH - LM.b + 15, y2: LH - LM.b + 5}, lax);
+for (const t of [...LT, ...LBT]) { el("line", {class: "gridline", x1: LX(t), x2: LX(t), y1: LM.t, y2: LH - LM.b}, lax);
   el("text", {x: LX(t), y: LH - LM.b + 14, "text-anchor": "middle"}, lax).textContent = t ? "×" + t : "0"; }
 el("line", {class: "ref", x1: LX(1), x2: LX(1), y1: LM.t, y2: LH - LM.b}, lax);  // ×1 = the same card with no parallel
 const SETL = {chrome: "Chrome", sapphire: "Sapphire"};
@@ -936,7 +946,11 @@ LROWS.forEach((r, i) => {
     // each bar is its own target: the orange one lists the Chrome sales behind it, the blue one the Sapphire ones
     const m = el("g", {class: "lm", "data-set": p.set}, g);
     el("rect", {class: "lhit", x: LX(0), y: y - 2, width: Math.max(LX(p.v) - LX(0), 16), height: BH + 4}, m);
-    el("path", {class: "mark lbar", d: barPath(LX(0), LX(p.v), y, BH), fill: `var(--${p.set})`}, m); }
+    if (LBRK && p.v > lmax) {  // a bar past the jump: two pieces with slanted cuts at the break
+      el("path", {class: "mark lbar", d: `M${LX(0)},${y}H${LXA + 3}L${LXA - 3},${y + BH}H${LX(0)}Z`, fill: `var(--${p.set})`}, m);
+      const x1 = LX(p.v), r = Math.min(4, BH / 2);
+      el("path", {class: "mark lbar", d: `M${LXB + 3},${y}H${x1 - r}Q${x1},${y} ${x1},${y + r}V${y + BH - r}Q${x1},${y + BH} ${x1 - r},${y + BH}H${LXB - 3}Z`, fill: `var(--${p.set})`}, m);
+    } else el("path", {class: "mark lbar", d: barPath(LX(0), LX(p.v), y, BH), fill: `var(--${p.set})`}, m); }
   const line = p => `${SETL[p.set]}: ` + (p.t === "chrome|base" ? "×1 by definition" : times(p.v)) + `, from ${p.n} sales of ${p.k} cards`;
   g.addEventListener("pointermove", ev => { const lm = ev.target.closest(".lm"), ps = lm ? r.pts.filter(p => p.set === lm.dataset.set) : r.pts;
     showTip(ev, `<b>${r.name}</b> ${r.run}` + ps.map(p => "<br>" + line(p)).join("") +
@@ -1019,12 +1033,9 @@ function renderInsights() {
     putIns("ins-tier", times(t.x), `${t.s.name} ${verbOf(t.x)}, ${ht.when}`, ht.rows.map(r => rk(r, r.s.name)).join(""), t.s.key);
   } else fewIns("ins-tier");
   // rarity premium (all months, so it does not move with the period)
-  // Wenxuan 2026-12-15: the 1/1s live here, not in the bars; say how many sales they rest on
-  const cv = r => (r.pts.find(q => q.set === "chrome") || r.pts[0]).v, rarest = D.ladder[D.ladder.length - 1];
-  const c1 = rarest.pts.find(q => q.set === "chrome"), s1 = rarest.pts.find(q => q.set === "sapphire");
-  const gold = D.ladder.find(r => r.run === "/50"), red = D.ladder.find(r => r.run === "/5");
-  putIns("ins-ladder", times(c1.v), `Chrome 1/1 SuperFractor vs. the same base card with no parallel, from ${c1.n} sales`,
-    [s1 && `Sapphire 1/1 Padparadscha: ${times(s1.v)} (${s1.n} sales)`, red && `Red /5: ${times(cv(red))}`, gold && `Gold /50: ${times(cv(gold))}`].filter(Boolean).join(" · "));
+  // Wenxuan 2026-12-16: no second line; every bar shows its own number when you point at it
+  const rarest = D.ladder[D.ladder.length - 1], c1 = rarest.pts.find(q => q.set === "chrome");
+  putIns("ins-ladder", times(c1.v), `Chrome 1/1 SuperFractor vs. the same base card with no parallel, from ${c1.n} sales`);
 }
 
 // ---------- sale list ----------
@@ -1038,8 +1049,8 @@ function renderSales() {
   if (!drill) {
     const shown = D.sales.filter(r => inWin(r[11])).slice(-100).reverse();
     cur = {kind: "card", rows: shown};
-    $("salesHead").textContent = "Latest PSA 10 sales" + (!win ? "" : win[0] === win[1] ? ` in ${MONL[win[0]]}` : `, ${MONL[win[0]]} to ${MONL[win[1]]}`);
-    $("salesNote").textContent = "Newest first. Click a row to see the card, or click a point on a chart to list the sales behind it.";
+    $("salesHead").textContent = "PSA 10 and box sales" + (!win ? "" : win[0] === win[1] ? ` in ${MONL[win[0]]}` : `, ${MONL[win[0]]} to ${MONL[win[1]]}`);
+    $("salesNote").textContent = "The sales this analysis is built on. Click a point on any chart to see the ones behind it.";
     $("sales").innerHTML = cardRows(shown); return;
   }
   if (drill.kind === "box") {
