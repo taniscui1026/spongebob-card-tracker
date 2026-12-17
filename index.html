@@ -1,7 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>SpongeBob Trading Card Market Tracker: 2025 Topps Chrome &amp; Sapphire</title>
 <meta name="claude:search" content="An interactive price dashboard for 2025 Topps Chrome and Sapphire SpongeBob cards graded PSA 10, with hobby box prices on the same time axis. Drag across months to compare price changes, click a point or a rarity row to list the sales behind it. Styled like the Bikini Bottom sea floor: lemon sponge header, aqua sky with outlined sky flowers, houses on the sand. Visual analytics capstone, same-card price index.">
 <style>
@@ -461,7 +462,7 @@ a{color:var(--sapphire)}
 @media (max-width:600px){.tagline .hd{font-size:16px}.tagline .sb2{font-size:12.5px}.tagline svg{width:19px;height:19px}}
 /* Wenxuan 2026-12-15: closer to Robinhood: the big number sits on top on its own line, charts have no gridlines (the dashed
    x1 line stays), the period is plain-text tabs with a short underline. The sea background stays. Light mode only. */
-@media (prefers-color-scheme: light){
+@media all{
 .ins{display:block;padding:2px 0 10px}
 .ins .big{display:block;font-size:38px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0 0 6px;min-width:0}
 .ins .big[style]{border-left:0;padding-left:0}
@@ -477,7 +478,7 @@ a{color:var(--sapphire)}
    with flowers in the header and at the sea floor; behind the charts the same background turns a calm light aqua so
    the chart colours and small grey text stay readable. The date and the four numbers sit at the top right, no box. The period bar has no background until it sticks to the top. Light mode only. */
 .chips{display:none}
-@media (prefers-color-scheme: light){
+@media all{
 .viz-root::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(240,250,252,0) 0,rgba(240,250,252,0) 110px,rgba(240,250,252,.84) 300px,rgba(240,250,252,.84) calc(100% - 620px),rgba(240,250,252,0) calc(100% - 400px))}
 /* header: logo and slogan on the left; the date and the four numbers at the top right, no box */
@@ -511,7 +512,7 @@ a{color:var(--sapphire)}
 /* Wenxuan 2026-12-15, reading B: the header stays on the sea; every chart sits on one frosted coat that floats above
    it, with the sea showing at its edges. The lower header calms down so the nav stays readable. No border line.
    Light mode only. */
-@media (prefers-color-scheme: light){
+@media all{
 .viz-root::before{display:none}
 .hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(240,250,252,0) 0,rgba(240,250,252,0) 110px,rgba(240,250,252,.8) calc(100% - 120px),rgba(240,250,252,.8) 100%)}
@@ -530,7 +531,7 @@ a{color:var(--sapphire)}
 }
 /* Wenxuan 2026-12-16: on the deeper sea the header text turns white, the calm fades go, and the chart coat turns a
    cleaner near-white so the charts keep a light surface. Light mode only. */
-@media (prefers-color-scheme: light){
+@media all{
 .hero::before,.wrap::after{display:none}
 .hero .hd,.hero .tagline svg,.kpi .v,.qs [data-go] b{color:#fff}
 .hero .sb2,.kdate,.kpi .l{color:rgba(255,255,255,.9)}
